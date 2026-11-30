@@ -1080,16 +1080,42 @@ function exportSummaryToPdf(btn) {
     btnPrint.onclick = function() {
       var isStandalone = window.navigator.standalone === true;
       if (isStandalone) {
-        var shareContent = 'סיכום פגישה\nפרויקט: ' + project + '\nתאריך: ' + date + '\nנכתב על ידי: ' + author + '\n\n' + text + '\n\nבברכה,\nמרינה שאטסקי וטל אילון פרג\'ון';
-        var htmlBlob = new Blob([htmlParts.join('')], {type: 'text/html'});
-        var htmlFile = new File([htmlBlob], 'סיכום ' + project + ' ' + date + '.html', {type: 'text/html'});
-        if (navigator.canShare && navigator.canShare({files: [htmlFile]})) {
-          navigator.share({files: [htmlFile], title: 'סיכום — ' + project + ' ' + date});
-        } else if (navigator.share) {
-          navigator.share({title: 'סיכום — ' + project + ' ' + date, text: shareContent});
-        } else {
-          alert('כדי לשמור כ-PDF, פתחי את המערכת ב-Safari (לא כאפליקציה)');
+        btnPrint.textContent = 'מייצר PDF...';
+        btnPrint.disabled = true;
+        function loadScript(src, cb) { var s=document.createElement('script'); s.src=src; s.onload=cb; document.head.appendChild(s); }
+        var tempDiv = document.createElement('div');
+        tempDiv.style.cssText = 'position:fixed;top:0;right:-9999px;width:680px;background:#fff;padding:40px;direction:rtl;font-family:Arial,sans-serif;color:#222;line-height:1.6;';
+        tempDiv.innerHTML = htmlParts.join('');
+        document.body.appendChild(tempDiv);
+        function doGenerate() {
+          window.html2canvas(tempDiv, {scale:2, useCORS:true, backgroundColor:'#ffffff'}).then(function(canvas) {
+            document.body.removeChild(tempDiv);
+            var imgData = canvas.toDataURL('image/jpeg', 0.9);
+            var pdf = new window.jspdf.jsPDF('p','mm','a4');
+            var pw = pdf.internal.pageSize.getWidth() - 20;
+            var ph = pdf.internal.pageSize.getHeight() - 20;
+            var iw = pw;
+            var ih = canvas.height * iw / canvas.width;
+            var y = 10;
+            while (y < ih + 10) {
+              if (y > 10) pdf.addPage();
+              pdf.addImage(imgData,'JPEG',10,10-(y-10),iw,ih);
+              y += ph;
+            }
+            var pdfBlob = pdf.output('blob');
+            var fname = 'סיכום ' + (project||'') + ' ' + (date||'') + '.pdf';
+            var pdfFile = new File([pdfBlob], fname, {type:'application/pdf'});
+            btnPrint.textContent = 'הדפס / PDF'; btnPrint.disabled = false;
+            if (navigator.canShare && navigator.canShare({files:[pdfFile]})) {
+              navigator.share({files:[pdfFile], title: fname});
+            } else {
+              var url = URL.createObjectURL(pdfFile);
+              var a = document.createElement('a'); a.href=url; a.download=fname; a.click();
+            }
+          });
         }
+        if (window.html2canvas && window.jspdf) { doGenerate(); }
+        else { loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', function() { loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', doGenerate); }); }
       } else {
         var printDiv = document.getElementById('se-print-area');
         if (!printDiv) {
