@@ -1061,20 +1061,40 @@ function exportSummaryToPdf(btn) {
   htmlParts.push('<div>' + lines + '</div>');
   htmlParts.push('<div style="margin-top:40px;text-align:right;font-size:14px;line-height:1.8;">בברכה,<br>מרינה שאטסקי וטל אילון פרג&#39;ון</div></body></html>');
   var isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-  var buttons = isMobile
-    ? '<div style="display:flex;gap:10px;justify-content:center;margin-bottom:30px;flex-wrap:wrap;">' +
-      '<button onclick="window.print()" style="padding:12px 24px;background:#1a1a1a;color:#fff;border:none;font-size:16px;cursor:pointer;font-family:Arial;">🖨️ הדפס / PDF</button>' +
-      '<button onclick="navigator.share && navigator.share({title:document.title,text:document.body.innerText})" style="padding:12px 24px;background:#2d7a2d;color:#fff;border:none;font-size:16px;cursor:pointer;font-family:Arial;">📤 שתף</button>' +
-      '<button onclick="window.close()" style="padding:12px 24px;background:#888;color:#fff;border:none;font-size:16px;cursor:pointer;font-family:Arial;">✕ סגור</button>' +
-      '</div>'
-    : '';
-  htmlParts.splice(1, 0, buttons);
-  var win = window.open('', '_blank');
-  if (!win) { alert('אנא אפשרי חלונות קופצים בדפדפן ונסי שוב'); return; }
-  win.document.write(htmlParts.join(''));
-  win.document.close();
-  win.focus();
-  if (!isMobile) { setTimeout(function() { win.print(); }, 300); }
+  if (!isMobile) {
+    var win = window.open('', '_blank');
+    if (!win) { alert('אנא אפשרי חלונות קופצים בדפדפן ונסי שוב'); return; }
+    win.document.write(htmlParts.join(''));
+    win.document.close();
+    win.focus();
+    setTimeout(function() { win.print(); }, 300);
+  } else {
+    var overlay = document.createElement('div');
+    overlay.id = 'pdf-overlay';
+    overlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:#fff;z-index:99999;overflow-y:auto;padding:20px;box-sizing:border-box;direction:rtl;font-family:Arial,sans-serif;';
+    var btnBar = document.createElement('div');
+    btnBar.style.cssText = 'position:fixed;bottom:0;left:0;right:0;display:flex;gap:10px;justify-content:center;padding:14px 16px;background:#1a1d29;z-index:100000;box-shadow:0 -4px 20px rgba(0,0,0,0.3);';
+    var btnPrint = document.createElement('button');
+    btnPrint.textContent = 'הדפס / PDF';
+    btnPrint.style.cssText = 'flex:1;max-width:140px;padding:12px 8px;background:#D6B98C;color:#3C2F1E;border:none;border-radius:10px;font-family:Assistant,Arial,sans-serif;font-size:14px;font-weight:700;cursor:pointer;';
+    btnPrint.onclick = function() { overlay.style.display='none'; window.print(); setTimeout(function(){ overlay.style.display='block'; }, 1000); };
+    var btnShare = document.createElement('button');
+    btnShare.textContent = 'שתף';
+    btnShare.style.cssText = 'flex:1;max-width:140px;padding:12px 8px;background:#2d4a2d;color:#fff;border:none;border-radius:10px;font-family:Assistant,Arial,sans-serif;font-size:14px;font-weight:700;cursor:pointer;';
+    btnShare.onclick = function() { if(navigator.share) navigator.share({title:'סיכום — '+project+' '+date, text:text}); };
+    var btnClose = document.createElement('button');
+    btnClose.textContent = 'סגור';
+    btnClose.style.cssText = 'flex:1;max-width:140px;padding:12px 8px;background:#4b5060;color:#fff;border:none;border-radius:10px;font-family:Assistant,Arial,sans-serif;font-size:14px;font-weight:700;cursor:pointer;';
+    btnClose.onclick = function() { document.body.removeChild(overlay); };
+    btnBar.appendChild(btnPrint);
+    btnBar.appendChild(btnShare);
+    btnBar.appendChild(btnClose);
+    var content = document.createElement('div');
+    content.innerHTML = htmlParts.join('');
+    overlay.appendChild(btnBar);
+    overlay.appendChild(content);
+    document.body.appendChild(overlay);
+  }
 }
 function toggleSummaryPin(btn) {
   const card = btn.closest('.summary-card');
