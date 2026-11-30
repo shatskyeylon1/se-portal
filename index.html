@@ -539,13 +539,6 @@
 <footer>© Shatsky Eylon — Interior Design Studio</footer>
 
 <script>
-if (new URLSearchParams(window.location.search).get('print') === '1') {
-  var _pc = sessionStorage.getItem('se_print_content');
-  if (_pc) {
-    document.open(); document.write(_pc); document.close();
-    setTimeout(function() { window.print(); }, 500);
-  }
-}
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyFo45fDXUihBAWc2JYGiA0t13rQkocnV6BDO-FJGsiTCJ-XqalmVPEQ5bncdh9wDU2Pg/exec";
 const ADMIN_PASSWORD = "TalMarina26";
 
@@ -1085,9 +1078,21 @@ function exportSummaryToPdf(btn) {
     btnPrint.textContent = 'הדפס / PDF';
     btnPrint.style.cssText = 'flex:1;max-width:140px;padding:12px 8px;background:#D6B98C;color:#3C2F1E;border:none;border-radius:10px;font-family:Assistant,Arial,sans-serif;font-size:14px;font-weight:700;cursor:pointer;';
     btnPrint.onclick = function() {
-      var printHtml = htmlParts.join('');
-      sessionStorage.setItem('se_print_content', printHtml);
-      window.open(window.location.origin + window.location.pathname + '?print=1', '_blank');
+      var printDiv = document.getElementById('se-print-area');
+      if (!printDiv) {
+        printDiv = document.createElement('div');
+        printDiv.id = 'se-print-area';
+        document.body.appendChild(printDiv);
+      }
+      printDiv.innerHTML = htmlParts.join('');
+      var style = document.getElementById('se-print-style');
+      if (!style) {
+        style = document.createElement('style');
+        style.id = 'se-print-style';
+        style.textContent = '@media print { body > *:not(#se-print-area) { display:none !important; } #se-print-area { display:block !important; } } #se-print-area { display:none; }';
+        document.head.appendChild(style);
+      }
+      window.print();
     };
     var btnShare = document.createElement('button');
     btnShare.textContent = 'שתף';
