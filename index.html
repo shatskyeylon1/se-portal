@@ -1080,8 +1080,13 @@ function exportSummaryToPdf(btn) {
     btnPrint.onclick = function() {
       var isStandalone = window.navigator.standalone === true;
       if (isStandalone) {
-        if (navigator.share) {
-          navigator.share({ title: 'סיכום — ' + project + ' ' + date, text: 'סיכום פגישה\nפרויקט: ' + project + '\nתאריך: ' + date + '\nנכתב על ידי: ' + author + '\n\n' + text + '\n\nבברכה,\nמרינה שאטסקי וטל אילון פרג\'ון' });
+        var shareContent = 'סיכום פגישה\nפרויקט: ' + project + '\nתאריך: ' + date + '\nנכתב על ידי: ' + author + '\n\n' + text + '\n\nבברכה,\nמרינה שאטסקי וטל אילון פרג\'ון';
+        var htmlBlob = new Blob([htmlParts.join('')], {type: 'text/html'});
+        var htmlFile = new File([htmlBlob], 'סיכום ' + project + ' ' + date + '.html', {type: 'text/html'});
+        if (navigator.canShare && navigator.canShare({files: [htmlFile]})) {
+          navigator.share({files: [htmlFile], title: 'סיכום — ' + project + ' ' + date});
+        } else if (navigator.share) {
+          navigator.share({title: 'סיכום — ' + project + ' ' + date, text: shareContent});
         } else {
           alert('כדי לשמור כ-PDF, פתחי את המערכת ב-Safari (לא כאפליקציה)');
         }
