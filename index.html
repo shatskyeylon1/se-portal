@@ -1078,21 +1078,30 @@ function exportSummaryToPdf(btn) {
     btnPrint.textContent = 'הדפס / PDF';
     btnPrint.style.cssText = 'flex:1;max-width:140px;padding:12px 8px;background:#D6B98C;color:#3C2F1E;border:none;border-radius:10px;font-family:Assistant,Arial,sans-serif;font-size:14px;font-weight:700;cursor:pointer;';
     btnPrint.onclick = function() {
-      var printDiv = document.getElementById('se-print-area');
-      if (!printDiv) {
-        printDiv = document.createElement('div');
-        printDiv.id = 'se-print-area';
-        document.body.appendChild(printDiv);
+      var isStandalone = window.navigator.standalone === true;
+      if (isStandalone) {
+        if (navigator.share) {
+          navigator.share({ title: 'סיכום — ' + project + ' ' + date, text: 'סיכום פגישה\nפרויקט: ' + project + '\nתאריך: ' + date + '\nנכתב על ידי: ' + author + '\n\n' + text + '\n\nבברכה,\nמרינה שאטסקי וטל אילון פרג\'ון' });
+        } else {
+          alert('כדי לשמור כ-PDF, פתחי את המערכת ב-Safari (לא כאפליקציה)');
+        }
+      } else {
+        var printDiv = document.getElementById('se-print-area');
+        if (!printDiv) {
+          printDiv = document.createElement('div');
+          printDiv.id = 'se-print-area';
+          document.body.appendChild(printDiv);
+        }
+        printDiv.innerHTML = htmlParts.join('');
+        var style = document.getElementById('se-print-style');
+        if (!style) {
+          style = document.createElement('style');
+          style.id = 'se-print-style';
+          style.textContent = '@media print { body > *:not(#se-print-area) { display:none !important; } #se-print-area { display:block !important; } } #se-print-area { display:none; }';
+          document.head.appendChild(style);
+        }
+        window.print();
       }
-      printDiv.innerHTML = htmlParts.join('');
-      var style = document.getElementById('se-print-style');
-      if (!style) {
-        style = document.createElement('style');
-        style.id = 'se-print-style';
-        style.textContent = '@media print { body > *:not(#se-print-area) { display:none !important; } #se-print-area { display:block !important; } } #se-print-area { display:none; }';
-        document.head.appendChild(style);
-      }
-      window.print();
     };
     var btnShare = document.createElement('button');
     btnShare.textContent = 'שתף';
